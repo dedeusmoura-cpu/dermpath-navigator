@@ -93,6 +93,19 @@ export function getEditionNodes(edition: AlgorithmEdition = "site"): AlgorithmNo
   });
 }
 
+// Nó equivalente na outra edição: dentro de um ramo que difere entre elas,
+// leva ao início do ramo correspondente.
+export function toEditionNodeId(nodeId: string, edition: AlgorithmEdition): string {
+  for (const node of buildPathToNode(nodeId)) {
+    if (edition === "site" && node.replacesNodeId) return node.replacesNodeId;
+    if (edition === "livro") {
+      const replacement = Object.values(algorithmTree.nodes).find((item) => item.replacesNodeId === node.id);
+      if (replacement) return replacement.id;
+    }
+  }
+  return nodeId;
+}
+
 export function getChildMap(edition: AlgorithmEdition = "site"): Map<string, string[]> {
   const map = new Map<string, string[]>();
   const nodes = getEditionNodes(edition);

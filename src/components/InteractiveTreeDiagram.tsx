@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { useNavigate } from "react-router-dom";
 import { algorithmTree } from "../data/algorithm";
 import { useLanguage } from "../context/LanguageContext";
 import { translateNodeTitle, translateOptionLabel, type Language } from "../i18n/translations";
@@ -58,6 +57,16 @@ function hasSeparateResult(parentId: string, terminalId: string, language: Langu
   return getBranchLabel(parentId, terminalId, language) !== translateNodeTitle(algorithmTree.nodes[terminalId], language);
 }
 
+// Cartões a abrir para que o nó fique visível na árvore.
+function buildInitialOpenIds(nodeId: string, language: Language): string[] {
+  return buildPathToNode(nodeId).flatMap((node) => {
+    if (!isTerminalNode(node)) return [node.id];
+    return node.parentId && hasSeparateResult(node.parentId, node.id, language)
+      ? [makeBridgeId(node.parentId, node.id)]
+      : [];
+  });
+}
+
 interface LineData {
   id: string;
   from: string;
@@ -71,6 +80,10 @@ interface LineData {
 interface Props {
   rootNodeId: string;
   edition?: AlgorithmEdition;
+  // Nó já aberto ao entrar na página.
+  initialNodeId: string;
+  onFocusNode: (nodeId: string) => void;
+  onOpenResult: (nodeId: string) => void;
 }
 
 // ─── Level entry ───────────────────────────────────────────────────────────────
@@ -273,13 +286,13 @@ const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1.0, 1.25, 1.5, 2.0];
 const ZOOM_MIN = 0.18;
 const ZOOM_MAX = 2.0;
 
-export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) {
+export function InteractiveTreeDiagram({ rootNodeId, edition = "site", initialNodeId, onFocusNode, onOpenResult }: Props) {
   const { language } = useLanguage();
-  const navigate = useNavigate();
   const childMap = useMemo(() => getChildMap(edition), [edition]);
 
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set([rootNodeId]));
-  const [lastExpandedId, setLastExpandedId] = useState<string | null>(null);
+  const [initialOpenIds] = useState(() => buildInitialOpenIds(initialNodeId, language));
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set([rootNodeId, ...initialOpenIds]));
+  const [lastExpandedId, setLastExpandedId] = useState<string | null>(initialOpenIds[initialOpenIds.length - 1] ?? null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [manualZoom, setManualZoom] = useState<number | null>(null);
 
@@ -501,7 +514,9 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
 
   const collapseAll = useCallback(() => {
     setExpanded(new Set([rootNodeId]));
-  }, [rootNodeId]);
+    setLastExpandedId(null);
+    onFocusNode(rootNodeId);
+  }, [rootNodeId, onFocusNode]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -698,9 +713,7 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
                             isClickable={true}
                             variant="terminal"
                             onClick={() => {
-                              navigate(`/diagnostico?nodeId=${entry.concreteId}`, {
-                                state: { trail: buildPathToNode(entry.concreteId).map((n) => n.id) },
-                              });
+                              onOpenResult(entry.concreteId);
                             }}
                             tileConfig={tileConfig}
                             showTile={colIndex === 0}
@@ -723,7 +736,11 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
                           isActive={isActive}
                           isFocused={isActive && lastExpandedId === entry.id}
                           isClickable={canExpand}
-                          onClick={() => toggle(entry.id)}
+                          onClick={() => {
+                            // Ao recolher, a posição passa a ser o nó de cima.
+                            onFocusNode(expanded.has(entry.id) ? entry.parentConcreteId ?? rootNodeId : entry.concreteId);
+                            toggle(entry.id);
+                          }}
                           tileConfig={tileConfig}
                           showTile={colIndex === 0}
                         />
