@@ -131,6 +131,16 @@ const intense: Branch = {
       ],
       noteNodeId: "dx-vesico-dermatite-fotoalergica-precoce",
     },
+    {
+      id: "dx-intensa-dermatofitose",
+      finding: ["Com hifas", "With hyphae"],
+      title: DERMATOPHYTOSIS,
+      description: [
+        "Espongiose intensa com vesículas e hifas na camada córnea ao PAS ou Grocott. Pode simular um eczema agudo; por isso, procure sempre hifas.",
+        "Marked spongiosis with vesicles and hyphae in the cornified layer on PAS or Grocott stain. It may mimic acute eczema, so always look for hyphae.",
+      ],
+      noteNodeId: "dx-vesico-espongiose-dermatofitose",
+    },
   ],
 };
 
