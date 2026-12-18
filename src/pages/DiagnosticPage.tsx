@@ -58,7 +58,7 @@ export function DiagnosticPage() {
     persistTrail(currentNode.id, path.map((item) => item.id));
   }, [currentNode.id, path]);
 
-  // Os nós do livro vivem no mapa do livro; subir a partir deles volta para lá.
+  // Os nós do livro vivem na árvore do livro; subir a partir deles volta para lá.
   const isBookNode = currentNode.edition === "livro";
 
   function navigateTo(nextNodeId: string) {
@@ -72,7 +72,7 @@ export function DiagnosticPage() {
     const currentTrail = path.map((item) => item.id);
     const previousNodeId = currentTrail.length > 1 ? currentTrail[currentTrail.length - 2] : currentNode.parentId ?? algorithmTree.rootId;
     if (isBookNode) {
-      navigate(`/algoritmo-livro?nodeId=${previousNodeId}`);
+      navigate(buildBookTreeUrl(isTerminal ? currentNode.id : previousNodeId));
       return;
     }
     const previousTrail = currentTrail.length > 1 ? currentTrail.slice(0, -1) : undefined;
@@ -80,7 +80,7 @@ export function DiagnosticPage() {
   }
 
   function reset() {
-    navigate(isBookNode ? "/algoritmo-livro" : "/diagnostico?nodeId=root");
+    navigate(isBookNode ? buildBookTreeUrl() : "/diagnostico?nodeId=root");
   }
 
   async function copyPath() {
@@ -106,7 +106,7 @@ export function DiagnosticPage() {
             path={path}
             onSelect={(nodeId) => {
               if (isBookNode && nodeId !== currentNode.id) {
-                navigate(`/algoritmo-livro?nodeId=${nodeId}`);
+                navigate(buildBookTreeUrl(nodeId));
                 return;
               }
               const currentTrail = path.map((item) => item.id);
@@ -142,6 +142,10 @@ export function DiagnosticPage() {
       </div>
     </Layout>
   );
+}
+
+function buildBookTreeUrl(nodeId?: string) {
+  return `/arvore-interativa?edicao=livro${nodeId ? `&nodeId=${nodeId}` : ""}`;
 }
 
 function buildNextTrail(currentTrail: string[], currentNodeId: string, nextNodeId: string) {

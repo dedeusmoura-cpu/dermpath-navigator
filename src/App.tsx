@@ -64,6 +64,12 @@ import { VasculiteUrticarialHipocomplementemicaGoldTipsPage } from "./pages/Vasc
 import { VasculopatiaLivedoideGoldTipsPage } from "./pages/VasculopatiaLivedoideGoldTipsPage";
 import { WelcomeVideoPage } from "./pages/WelcomeVideoPage";
 
+// Endereço antigo do algoritmo do livro, que agora abre na árvore expandível.
+function BookAlgorithmRedirect() {
+  const nodeId = new URLSearchParams(useLocation().search).get("nodeId");
+  return <Navigate to={`/arvore-interativa?edicao=livro${nodeId ? `&nodeId=${encodeURIComponent(nodeId)}` : ""}`} replace />;
+}
+
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -192,8 +198,8 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/video-de-boas-vindas" element={<WelcomeVideoPage />} />
           <Route path="/diagnostico" element={<DiagnosticPage />} />
-          <Route path="/mapa-da-arvore" element={<FocusedTreeMapPage key="site" />} />
-          <Route path="/algoritmo-livro" element={<FocusedTreeMapPage key="livro" edition="livro" />} />
+          <Route path="/mapa-da-arvore" element={<FocusedTreeMapPage />} />
+          <Route path="/algoritmo-livro" element={<BookAlgorithmRedirect />} />
           <Route path="/dicas-que-valem-ouro" element={<LupusGoldTipsPage />} />
           <Route path="/dicas-que-valem-ouro/dermatose-urticariforme-neutrofilica" element={<NeutrophilicUrticarialDermatosisGoldTipsPage />} />
           <Route path="/tome-nota/lupus-cutaneo" element={<LupusGoldTipsPage />} />
