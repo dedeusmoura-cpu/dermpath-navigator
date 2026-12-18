@@ -686,37 +686,54 @@ const lymphocytes: Branch = {
       finding: ["Muitos linfócitos, pouca espongiose", "Many lymphocytes, little spongiosis"],
       title: ["Micose fungoide, fase patch", "Mycosis fungoides, patch stage"],
       description: [
-        "Também favorecem: linfócitos alinhados na camada basal, maiores que os da derme, e fibroplasia da derme papilar com colágeno em arame.",
-        "Also in favor: lymphocytes aligned along the basal layer, larger than the dermal ones, and papillary dermal fibroplasia with wiry collagen.",
+        "Também favorecem: linfócitos alinhados na camada basal, maiores que os da derme, e fibroplasia da derme papilar com colágeno em arame. A micose fungoide pode, por vezes, exibir espongiose proeminente, com coleções de Pautrier que simulam vesículas espongióticas.",
+        "Also in favor: lymphocytes aligned along the basal layer, larger than the dermal ones, and papillary dermal fibroplasia with wiry collagen. Mycosis fungoides may at times show prominent spongiosis, with Pautrier collections simulating spongiotic vesicles.",
       ],
     },
     {
       id: "esp-linf-simuladores",
-      title: ["Poucos linfócitos, espongiose proeminente", "Few lymphocytes, prominent spongiosis"],
+      title: ["Simuladores de micose fungoide", "Simulators of mycosis fungoides"],
       description: [
-        "Edema da derme papilar, vesículas espongióticas e escamas-crostas favorecem um simulador de micose fungoide.",
-        "Papillary dermal edema, spongiotic vesicles and scale-crusts favor a simulator of mycosis fungoides.",
+        "Edema da derme papilar, vesículas espongióticas e escamas-crostas favorecem uma dermatite espongiótica que simula a micose fungoide.",
+        "Papillary dermal edema, spongiotic vesicles and scale-crusts favor a spongiotic dermatitis simulating mycosis fungoides.",
       ],
       children: [
         {
-          id: "dx-linf-contato",
-          title: CONTACT,
-          description: ["Um dos simuladores mais frequentes de micose fungoide.", "One of the most frequent simulators of mycosis fungoides."],
+          id: "dx-linf-contato-linfomatoide",
+          finding: [
+            "Linfócitos poucos, pequenos e sem atipia; coleções de células de Langerhans",
+            "Few, small lymphocytes without atypia; Langerhans cell collections",
+          ],
+          title: ["Dermatite de contato linfomatoide", "Lymphomatoid contact dermatitis"],
+          description: [
+            "Os linfócitos na epiderme são poucos, pequenos e sem atipia, e as coleções intraepidérmicas são de células de Langerhans, e não de Pautrier.",
+            "Epidermal lymphocytes are few, small and without atypia, and the intraepidermal collections are of Langerhans cells rather than Pautrier collections.",
+          ],
         },
         {
-          id: "dx-linf-numular",
-          title: NUMMULAR,
-          description: ["Um dos simuladores mais frequentes de micose fungoide.", "One of the most frequent simulators of mycosis fungoides."],
+          id: "dx-linf-atopica-pseudolinfomatosa",
+          finding: [
+            "Sem desproporção entre os linfócitos na epiderme e a espongiose",
+            "No disproportion between epidermal lymphocytes and spongiosis",
+          ],
+          title: ["Dermatite atópica pseudolinfomatosa", "Pseudolymphomatous atopic dermatitis"],
+          description: [
+            "Não há desproporção entre os linfócitos na epiderme e a espongiose, ao contrário do que ocorre na micose fungoide.",
+            "There is no disproportion between epidermal lymphocytes and spongiosis, unlike in mycosis fungoides.",
+          ],
         },
         {
-          id: "dx-linf-dermatofitose",
-          title: DERMATOPHYTOSIS,
-          description: ["Simulador ocasional de micose fungoide; procurar hifas.", "Occasional simulator of mycosis fungoides; look for hyphae."],
-        },
-        {
-          id: "dx-linf-artropode",
-          title: ARTHROPOD,
-          description: ["Simulador ocasional de micose fungoide.", "Occasional simulator of mycosis fungoides."],
+          id: "dx-linf-actinica-cronica",
+          finding: [
+            "Líquen simples crônico sobreposto e predomínio de linfócitos T CD8+",
+            "Superimposed lichen simplex chronicus and predominance of CD8+ T lymphocytes",
+          ],
+          title: ["Dermatite actínica crônica", "Chronic actinic dermatitis"],
+          description: [
+            "Alterações de líquen simples crônico sobrepostas e predomínio de linfócitos T CD8+ favorecem o processo reativo.",
+            "Superimposed changes of lichen simplex chronicus and a predominance of CD8+ T lymphocytes favor a reactive process.",
+          ],
+          synonyms: ["reticuloide actínico"],
         },
       ],
     },
