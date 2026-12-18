@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { algorithmTree } from "../data/algorithm";
 import { useLanguage } from "../context/LanguageContext";
-import { translateNodeTitle, translateOptionLabel } from "../i18n/translations";
+import { translateNodeTitle, translateOptionLabel, type Language } from "../i18n/translations";
 import { buildPathToNode, getChildMap } from "../utils/tree";
 import type { AlgorithmEdition, AlgorithmNode } from "../types/algorithm";
 
@@ -42,6 +42,22 @@ function makeBridgeId(parentId: string, childId: string) {
   return `bridge:${parentId}:${childId}`;
 }
 
+// Rótulo do achado que leva ao nó (opção do pai) ou, na falta dele, o título.
+function getBranchLabel(parentId: string | undefined, nodeId: string, language: Language): string {
+  const option = parentId
+    ? algorithmTree.nodes[parentId]?.options?.find((o) => o.nextNodeId === nodeId)
+    : undefined;
+  return parentId && option
+    ? translateOptionLabel(parentId, option, language)
+    : translateNodeTitle(algorithmTree.nodes[nodeId], language);
+}
+
+// Quando o achado tem nome diferente do diagnóstico ("Com hifas" → "Dermatofitose"),
+// o diagnóstico precisa de um cartão próprio na coluna seguinte.
+function hasSeparateResult(parentId: string, terminalId: string, language: Language): boolean {
+  return getBranchLabel(parentId, terminalId, language) !== translateNodeTitle(algorithmTree.nodes[terminalId], language);
+}
+
 interface LineData {
   id: string;
   from: string;
@@ -66,12 +82,15 @@ interface LevelEntry {
   parentConcreteId: string | undefined;
   isTerminal: boolean;
   isBridge: boolean;
+  // Só nos achados (bridge): o diagnóstico abre em cartão separado.
+  hasResult?: boolean;
 }
 
 function buildLevels(
   rootId: string,
   expanded: Set<string>,
   childMap: Map<string, string[]>,
+  language: Language,
 ): LevelEntry[][] {
   const levels: LevelEntry[][] = [];
 
@@ -90,10 +109,10 @@ function buildLevels(
       const childNode = algorithmTree.nodes[childId];
       if (isTerminalNode(childNode)) {
         const bridgeId = makeBridgeId(nodeId, childId);
+        const hasResult = hasSeparateResult(nodeId, childId, language);
         if (!levels[depth + 1]) levels[depth + 1] = [];
-        levels[depth + 1].push({ id: bridgeId, concreteId: childId, parentId: nodeId, parentConcreteId: nodeId, isTerminal: false, isBridge: true });
-        // Terminal card: stored in levels for ref/edge tracking, rendered inline with bridge
-        if (expanded.has(bridgeId)) {
+        levels[depth + 1].push({ id: bridgeId, concreteId: childId, parentId: nodeId, parentConcreteId: nodeId, isTerminal: false, isBridge: true, hasResult });
+        if (hasResult && expanded.has(bridgeId)) {
           if (!levels[depth + 2]) levels[depth + 2] = [];
           levels[depth + 2].push({ id: childId, concreteId: childId, parentId: bridgeId, parentConcreteId: nodeId, isTerminal: true, isBridge: false });
         }
@@ -165,7 +184,7 @@ function TreeCard({ refCb, label, isActive, isFocused, isClickable, onClick, til
           className="absolute top-1/2 -translate-y-1/2 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-[0_14px_28px_-18px_rgba(20,27,43,0.42)]"
         >
           <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none">
-            <path d="M7 5.5 12 10l-5 4.5" stroke={isFocused ? "white" : (tileConfig?.arrowColor ?? "#ff4f5e")} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M7 5.5 12 10l-5 4.5" stroke={(tileConfig?.arrowColor ?? "#ff4f5e")} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
       )}
@@ -197,16 +216,16 @@ function computeLayout(
   }
   const cardH = (id: string) => measured.get(id) ?? APPROX_H;
 
-  // Returns visible (non-terminal) children of `parentId` in the next column
+  // Returns the children of `parentId` in the next column
   function getChildren(col: number, parentId: string): LevelEntry[] {
     if (col + 1 >= levels.length) return [];
-    return levels[col + 1].filter((e) => !e.isTerminal && e.parentId === parentId);
+    return levels[col + 1].filter((e) => e.parentId === parentId);
   }
 
   // Bottom-up: how much vertical space does each entry's subtree need?
   const subtreeH = new Map<string, number>();
   for (let col = levels.length - 1; col >= 0; col--) {
-    for (const entry of levels[col].filter((e) => !e.isTerminal)) {
+    for (const entry of levels[col]) {
       const ch = cardH(entry.id);
       const kids = getChildren(col, entry.id);
       if (kids.length > 0) {
@@ -246,7 +265,7 @@ function computeLayout(
     colHeights[col] = Math.max(colHeights[col], y - CARD_GAP);
   }
 
-  assign(0, levels[0]?.filter((e) => !e.isTerminal) ?? [], 0);
+  assign(0, levels[0] ?? [], 0);
   return { positions, colHeights };
 }
 
@@ -292,25 +311,11 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
   const nodeRefs = useRef<Record<string, HTMLElement | null>>({});
 
   const levels = useMemo(
-    () => buildLevels(rootNodeId, expanded, childMap),
-    [rootNodeId, expanded, childMap],
+    () => buildLevels(rootNodeId, expanded, childMap, language),
+    [rootNodeId, expanded, childMap, language],
   );
 
-  // Map bridgeId → terminal LevelEntry for inline rendering
-  const terminalByBridgeId = useMemo(() => {
-    const map = new Map<string, LevelEntry>();
-    for (const level of levels) {
-      for (const entry of level) {
-        if (entry.isTerminal && entry.parentId) {
-          map.set(entry.parentId, entry);
-        }
-      }
-    }
-    return map;
-  }, [levels]);
-
-  // Edges: every non-root entry has parent→self edge; terminals are rendered inline so their
-  // edge (bridge→terminal) is a short connector — still tracked for the SVG line.
+  // Edges: every non-root entry has parent→self edge.
   const edges = useMemo(() => {
     const result: Array<{ from: string; to: string }> = [];
     for (const level of levels) {
@@ -484,7 +489,7 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
       for (const childId of childMap.get(id) ?? []) {
         const childNode = algorithmTree.nodes[childId];
         if (isTerminalNode(childNode)) {
-          all.add(makeBridgeId(id, childId));
+          if (hasSeparateResult(id, childId, language)) all.add(makeBridgeId(id, childId));
         } else {
           addAll(childId);
         }
@@ -492,7 +497,7 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
     }
     addAll(rootNodeId);
     setExpanded(all);
-  }, [rootNodeId, childMap]);
+  }, [rootNodeId, childMap, language]);
 
   const collapseAll = useCallback(() => {
     setExpanded(new Set([rootNodeId]));
@@ -525,12 +530,7 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
   }
 
   function getDisplayLabel(entry: LevelEntry): string {
-    if (!entry.isTerminal && entry.parentConcreteId) {
-      const parent = algorithmTree.nodes[entry.parentConcreteId];
-      const option = parent?.options?.find((o) => o.nextNodeId === entry.concreteId);
-      if (option) return translateOptionLabel(entry.parentConcreteId, option, language);
-    }
-    return translateNodeTitle(algorithmTree.nodes[entry.concreteId], language);
+    return getBranchLabel(entry.isTerminal ? undefined : entry.parentConcreteId, entry.concreteId, language);
   }
 
   return (
@@ -666,10 +666,6 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
               parents are vertically centered relative to their child group. */}
           <div style={{ position: "relative", zIndex: 1, display: "inline-flex", gap: `${COL_GAP}px`, alignItems: "flex-start" }}>
             {levels.map((level, colIndex) => {
-              // Skip pure-terminal levels — they're rendered inline with their bridges
-              const visibleEntries = level.filter((e) => !e.isTerminal);
-              if (visibleEntries.length === 0) return null;
-
               const colH = colHeights[colIndex];
               const positioned = colH !== undefined && colH > 0 && cardPositions.size > 0;
 
@@ -682,40 +678,29 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
                       : { display: "flex", flexDirection: "column", gap: `${CARD_GAP}px` }
                   }
                 >
-                  {visibleEntries.map((entry) => {
+                  {level.map((entry) => {
                     const categoryId = nodeCategoryMap.get(resolveConcrete(entry.id));
                     const tileConfig = categoryId ? CATEGORY_TILE_CONFIG[categoryId] : undefined;
                     const topPos = cardPositions.get(entry.id) ?? 0;
 
-                    if (entry.isBridge) {
-                      const termEntry = terminalByBridgeId.get(entry.id);
-                      const isOpen = expanded.has(entry.id);
+                    // Diagnóstico final: abre a página do resultado.
+                    if (entry.isTerminal || (entry.isBridge && !entry.hasResult)) {
                       return (
-                        // Bridge card navigates directly to the diagnosis — no duplicate terminal card
                         <div
                           key={entry.id}
-                          style={{
-                            display: "flex",
-                            flexDirection: "row",
-                            gap: `${COL_GAP}px`,
-                            ...(positioned ? { position: "absolute", top: topPos, left: 0 } : {}),
-                          }}
+                          style={positioned ? { position: "absolute", top: topPos, left: 0 } : {}}
                         >
                           <TreeCard
                             refCb={(el) => { nodeRefs.current[entry.id] = el; }}
                             label={getDisplayLabel(entry)}
-                            isActive={isOpen}
-                            isFocused={isOpen && lastExpandedId === entry.id}
+                            isActive={false}
+                            isFocused={false}
                             isClickable={true}
                             variant="terminal"
                             onClick={() => {
-                              if (termEntry) {
-                                navigate(`/diagnostico?nodeId=${termEntry.concreteId}`, {
-                                  state: { trail: buildPathToNode(termEntry.concreteId).map((n) => n.id) },
-                                });
-                              } else {
-                                toggle(entry.id);
-                              }
+                              navigate(`/diagnostico?nodeId=${entry.concreteId}`, {
+                                state: { trail: buildPathToNode(entry.concreteId).map((n) => n.id) },
+                              });
                             }}
                             tileConfig={tileConfig}
                             showTile={colIndex === 0}
@@ -725,8 +710,7 @@ export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) 
                     }
 
                     // Regular branch card
-                    const children = childMap.get(entry.id) ?? [];
-                    const canExpand = children.length > 0;
+                    const canExpand = entry.isBridge || (childMap.get(entry.id) ?? []).length > 0;
                     const isActive = canExpand && expanded.has(entry.id);
                     return (
                       <div
