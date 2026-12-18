@@ -1,4 +1,5 @@
-﻿import type { AlgorithmNode, NodeOption, NodeType } from "../types/algorithm";
+﻿import { bookTranslationsEn } from "../data/bookAlgorithm";
+import type { AlgorithmNode, NodeOption, NodeType } from "../types/algorithm";
 
 export type Language = "pt" | "en";
 
@@ -1475,6 +1476,7 @@ export function translateText(text: string | undefined, language: Language): str
     repairedManualExactTextTranslations[repairedText] ??
     repairedExtraExactTextTranslations[repairedText] ??
     repairedExactTextTranslations[repairedText] ??
+    bookTranslationsEn[text] ??
     repairedText
   );
 }

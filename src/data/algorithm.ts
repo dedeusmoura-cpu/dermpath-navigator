@@ -1,3 +1,4 @@
+import { bookAlgorithmNodes } from "./bookAlgorithm";
 import type { AlgorithmNode, AlgorithmTree, ContentBlock, NodeType } from "../types/algorithm";
 
 function blocks(...items: string[]): ContentBlock[] {
@@ -1815,5 +1816,5 @@ const nodesArray: AlgorithmNode[] = [
 
 export const algorithmTree: AlgorithmTree = {
   rootId: "root",
-  nodes: Object.fromEntries(nodesArray.map((entry) => [entry.id, entry])),
+  nodes: Object.fromEntries([...nodesArray, ...bookAlgorithmNodes].map((entry) => [entry.id, entry])),
 };

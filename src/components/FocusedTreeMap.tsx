@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { algorithmTree } from "../data/algorithm";
+import type { AlgorithmEdition } from "../types/algorithm";
 import { useLanguage } from "../context/LanguageContext";
 import { translateNodeTitle, translateOptionLabel } from "../i18n/translations";
 import { buildPathToNode, getChildMap } from "../utils/tree";
@@ -16,6 +17,7 @@ interface FocusedTreeMapProps {
   // encolher para a altura do conteúdo, e perde o cartão arredondado/margem
   // — usado no modo tela cheia, onde sobrava um vão vazio abaixo do painel.
   fullBleed?: boolean;
+  edition?: AlgorithmEdition;
 }
 
 interface ColumnItem {
@@ -116,9 +118,9 @@ const ZOOM_STEPS = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
 const ZOOM_MIN = 0.4;
 const ZOOM_MAX = 1.0;
 
-export function FocusedTreeMap({ selectedPath, openedFinalNodeIds, onSelectNode, extraControls, fullBleed }: FocusedTreeMapProps) {
+export function FocusedTreeMap({ selectedPath, openedFinalNodeIds, onSelectNode, extraControls, fullBleed, edition = "site" }: FocusedTreeMapProps) {
   const { language } = useLanguage();
-  const childMap = useMemo(() => getChildMap(), []);
+  const childMap = useMemo(() => getChildMap(edition), [edition]);
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const emblemContentRef = useRef<HTMLDivElement | null>(null);
@@ -362,6 +364,11 @@ export function FocusedTreeMap({ selectedPath, openedFinalNodeIds, onSelectNode,
             <span className="h-px w-7 bg-[#d6b766]" aria-hidden="true" />
             <p className="font-serif text-lg tracking-[-0.02em] text-[#082d5c] sm:text-xl">
               {language === "en" ? "Diagnostic navigation" : "Navegação diagnóstica"}
+              {edition === "livro" ? (
+                <span className="ml-2 inline-block whitespace-nowrap align-middle font-sans text-xs font-semibold tracking-normal text-[#8a6d1a]">
+                  {language === "en" ? "Book format" : "Formato do livro"}
+                </span>
+              ) : null}
             </p>
           </div>
 

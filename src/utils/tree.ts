@@ -1,6 +1,6 @@
 ﻿import { algorithmTree } from "../data/algorithm";
 import { Language, capitalizeFirstLetter, getTranslatedTerminalLabel, translateNodeDescription, translateNodeResultTitle, translateNodeTitle, translateOptionHint, translateOptionLabel, translateText } from "../i18n/translations";
-import type { AlgorithmNode, ContentBlock } from "../types/algorithm";
+import type { AlgorithmEdition, AlgorithmNode, ContentBlock } from "../types/algorithm";
 
 export function getNode(nodeId: string): AlgorithmNode {
   return algorithmTree.nodes[nodeId];
@@ -77,24 +77,41 @@ export function buildExportText(path: AlgorithmNode[], node: AlgorithmNode, lang
     .join("\n");
 }
 
-export function getChildMap(): Map<string, string[]> {
-  const map = new Map<string, string[]>();
+// Nós visíveis em cada edição. No livro, o nó substituído sai junto com todo o seu ramo.
+export function getEditionNodes(edition: AlgorithmEdition = "site"): AlgorithmNode[] {
+  const nodes = Object.values(algorithmTree.nodes);
+  if (edition === "site") return nodes.filter((node) => !node.edition);
 
-  Object.values(algorithmTree.nodes).forEach((node) => {
+  const replaced = new Set(nodes.flatMap((node) => node.replacesNodeId ?? []));
+  return nodes.filter((node) => {
+    let current: AlgorithmNode | undefined = node;
+    while (current) {
+      if (replaced.has(current.id)) return false;
+      current = current.parentId ? algorithmTree.nodes[current.parentId] : undefined;
+    }
+    return true;
+  });
+}
+
+export function getChildMap(edition: AlgorithmEdition = "site"): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  const nodes = getEditionNodes(edition);
+
+  nodes.forEach((node) => {
     if (!node.parentId) return;
     const existing = map.get(node.parentId) ?? [];
     existing.push(node.id);
     map.set(node.parentId, existing);
   });
 
-  Object.values(algorithmTree.nodes).forEach((node) => {
+  nodes.forEach((node) => {
     const children = map.get(node.id);
     if (!children?.length || !node.options?.length) return;
 
     const optionOrder = new Map(node.options.map((option, index) => [option.nextNodeId, index]));
     const sortedChildren = [...children].sort((left, right) => {
-      const leftIndex = optionOrder.get(left);
-      const rightIndex = optionOrder.get(right);
+      const leftIndex = optionOrder.get(algorithmTree.nodes[left].replacesNodeId ?? left);
+      const rightIndex = optionOrder.get(algorithmTree.nodes[right].replacesNodeId ?? right);
 
       if (leftIndex === undefined && rightIndex === undefined) return 0;
       if (leftIndex === undefined) return 1;

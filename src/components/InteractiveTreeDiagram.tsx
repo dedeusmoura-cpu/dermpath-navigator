@@ -5,7 +5,7 @@ import { algorithmTree } from "../data/algorithm";
 import { useLanguage } from "../context/LanguageContext";
 import { translateNodeTitle, translateOptionLabel } from "../i18n/translations";
 import { buildPathToNode, getChildMap } from "../utils/tree";
-import type { AlgorithmNode } from "../types/algorithm";
+import type { AlgorithmEdition, AlgorithmNode } from "../types/algorithm";
 
 const TERMINAL_TYPES = new Set(["diagnosis", "morphologic_terminal", "placeholder", "info"]);
 
@@ -54,6 +54,7 @@ interface LineData {
 
 interface Props {
   rootNodeId: string;
+  edition?: AlgorithmEdition;
 }
 
 // ─── Level entry ───────────────────────────────────────────────────────────────
@@ -253,10 +254,10 @@ const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1.0, 1.25, 1.5, 2.0];
 const ZOOM_MIN = 0.18;
 const ZOOM_MAX = 2.0;
 
-export function InteractiveTreeDiagram({ rootNodeId }: Props) {
+export function InteractiveTreeDiagram({ rootNodeId, edition = "site" }: Props) {
   const { language } = useLanguage();
   const navigate = useNavigate();
-  const childMap = useMemo(() => getChildMap(), []);
+  const childMap = useMemo(() => getChildMap(edition), [edition]);
 
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set([rootNodeId]));
   const [lastExpandedId, setLastExpandedId] = useState<string | null>(null);
