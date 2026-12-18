@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import dermPathLogo from "../assets/dermpath-logo-final.png";
 import { InteractiveTreeDiagram } from "../components/InteractiveTreeDiagram";
 import { FavoritesMenu } from "../components/FavoritesMenu";
@@ -8,8 +8,9 @@ import { algorithmTree } from "../data/algorithm";
 import { translateNodeResultTitle } from "../i18n/translations";
 import { searchNodes } from "../utils/search";
 import { buildPathToNode } from "../utils/tree";
+import type { AlgorithmEdition } from "../types/algorithm";
 
-function TreeViewTopBar() {
+function TreeViewTopBar({ edition }: { edition: AlgorithmEdition }) {
   const navigate = useNavigate();
   const { language, setLanguage, t } = useLanguage();
   const [query, setQuery] = useState("");
@@ -17,8 +18,8 @@ function TreeViewTopBar() {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const results = useMemo(
-    () => (query.trim() ? searchNodes(query, language).slice(0, 6) : []),
-    [query, language],
+    () => (query.trim() ? searchNodes(query, language, edition).slice(0, 6) : []),
+    [query, language, edition],
   );
 
   useEffect(() => {
@@ -84,7 +85,7 @@ function TreeViewTopBar() {
         </div>
 
         <NavLink
-          to="/mapa-da-arvore"
+          to={edition === "livro" ? "/algoritmo-livro" : "/mapa-da-arvore"}
           className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-sand bg-white/95 px-3 py-2 text-xs font-semibold text-steel shadow-sm transition hover:bg-sand hover:text-ink"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -98,7 +99,9 @@ function TreeViewTopBar() {
             <line x1="19.5" y1="15" x2="19.5" y2="11"/>
             <line x1="4.5" y1="11" x2="19.5" y2="11"/>
           </svg>
-          {language === "en" ? "Tree map" : "Mapa da árvore"}
+          {edition === "livro"
+            ? (language === "en" ? "Book algorithm" : "Algoritmo do livro")
+            : (language === "en" ? "Tree map" : "Mapa da árvore")}
         </NavLink>
 
         <FavoritesMenu tone="light" compact />
@@ -134,11 +137,13 @@ function TreeViewTopBar() {
 
 export function TreeDiagramPage() {
   const rootNodeId = algorithmTree.rootId;
+  const [searchParams] = useSearchParams();
+  const edition: AlgorithmEdition = searchParams.get("edicao") === "livro" ? "livro" : "site";
 
   return (
     <div className="space-y-3">
-      <TreeViewTopBar />
-      <InteractiveTreeDiagram rootNodeId={rootNodeId} />
+      <TreeViewTopBar edition={edition} />
+      <InteractiveTreeDiagram key={edition} rootNodeId={rootNodeId} edition={edition} />
     </div>
   );
 }

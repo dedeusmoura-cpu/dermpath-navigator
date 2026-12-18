@@ -12,22 +12,32 @@ import { FavoritesMenu } from "../components/FavoritesMenu";
 import { BrandWordmark } from "../components/BrandWordmark";
 import { useLanguage } from "../context/LanguageContext";
 import { algorithmTree } from "../data/algorithm";
+import { BOOK_SPONGIOTIC_ROOT_ID, SITE_SPONGIOTIC_ROOT_ID } from "../data/bookAlgorithm";
 import { translateNodeResultTitle } from "../i18n/translations";
 import { searchNodes } from "../utils/search";
 import { buildPathToNode, getChildMap } from "../utils/tree";
+import type { AlgorithmEdition } from "../types/algorithm";
 
 interface FocusedTreeMapLocationState {
   trail?: string[];
 }
 
-function TreeMapTopBar({ treeViewUrl }: { treeViewUrl: string }) {
+function TreeMapTopBar({
+  treeViewUrl,
+  edition,
+  otherEditionUrl,
+}: {
+  treeViewUrl: string;
+  edition: AlgorithmEdition;
+  otherEditionUrl: string;
+}) {
   const navigate = useNavigate();
   const { language, setLanguage, t } = useLanguage();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const results = useMemo(() => (query.trim() ? searchNodes(query, language).slice(0, 6) : []), [query, language]);
+  const results = useMemo(() => (query.trim() ? searchNodes(query, language, edition).slice(0, 6) : []), [query, language, edition]);
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -103,8 +113,28 @@ function TreeMapTopBar({ treeViewUrl }: { treeViewUrl: string }) {
           )}
         </div>
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
             <FavoritesMenu tone="navy" compact />
+            <Link
+              to={otherEditionUrl}
+              aria-current={edition === "livro" ? "page" : undefined}
+              title={
+                edition === "livro"
+                  ? (language === "en" ? "Back to the site algorithm" : "Voltar ao algoritmo do site")
+                  : (language === "en" ? "Open the algorithm in the book format" : "Abrir o algoritmo no formato do livro")
+              }
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d6b766] ${
+                edition === "livro"
+                  ? "border-[#d6b766] bg-[#d6b766] text-[#082d5c] hover:bg-[#e1c77e]"
+                  : "border-white/20 bg-white/[0.06] text-white/75 hover:border-[#d6b766]/55 hover:bg-white/[0.11] hover:text-white"
+              }`}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 6.5C10 5 7 4.5 3 4.5v13.5c4 0 7 .5 9 2 2-1.5 5-2 9-2V4.5c-4 0-7 .5-9 2Z" />
+                <path d="M12 6.5V20" />
+              </svg>
+              {language === "en" ? "Book" : "Livro"}
+            </Link>
             <Link
               to={treeViewUrl}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-white/75 transition hover:border-[#d6b766]/55 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d6b766]"
@@ -164,14 +194,14 @@ function TreeMapLanguageSwitcher({
   );
 }
 
-export function FocusedTreeMapPage() {
+export function FocusedTreeMapPage({ edition = "site" }: { edition?: AlgorithmEdition }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t, language } = useLanguage();
   const locationState = (location.state as FocusedTreeMapLocationState | null) ?? null;
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const childMap = useMemo(() => getChildMap(), []);
+  const childMap = useMemo(() => getChildMap(edition), [edition]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -226,7 +256,8 @@ export function FocusedTreeMapPage() {
     if (path.length > 1) return path[1].id;
     return focusNodeId;
   }, [focusNodeId]);
-  const treeViewUrl = `/arvore-interativa?nodeId=${sectionRootId}`;
+  const treeViewUrl = `/arvore-interativa?nodeId=${sectionRootId}${edition === "livro" ? "&edicao=livro" : ""}`;
+  const otherEditionUrl = buildOtherEditionUrl(edition, focusNodeId);
 
   const fullscreenButton = (
     <button
@@ -254,6 +285,7 @@ export function FocusedTreeMapPage() {
       openedFinalNodeIds={openedFinalNodeIds}
       extraControls={fullscreenButton}
       fullBleed={fullBleed}
+      edition={edition}
       onSelectNode={(item, level) => {
         if (item.kind === "result") {
           persistFinalResultReturnContext(mapStateKey);
@@ -369,10 +401,21 @@ export function FocusedTreeMapPage() {
 
   return (
     <Layout title={t("overview_title")} subtitle={t("tree_map_focus_subtitle")}>
-      <TreeMapTopBar treeViewUrl={treeViewUrl} />
+      <TreeMapTopBar treeViewUrl={treeViewUrl} edition={edition} otherEditionUrl={otherEditionUrl} />
       {renderFocusedTreeMap(false)}
     </Layout>
   );
+}
+
+// Troca de edição mantendo a posição atual. Dentro do ramo espongiótico, que
+// difere entre as edições, leva ao início do ramo equivalente.
+function buildOtherEditionUrl(edition: AlgorithmEdition, focusNodeId: string) {
+  const basePath = edition === "livro" ? "/mapa-da-arvore" : "/algoritmo-livro";
+  const [ownRoot, otherRoot] = edition === "livro"
+    ? [BOOK_SPONGIOTIC_ROOT_ID, SITE_SPONGIOTIC_ROOT_ID]
+    : [SITE_SPONGIOTIC_ROOT_ID, BOOK_SPONGIOTIC_ROOT_ID];
+  const targetNodeId = buildPathToNode(focusNodeId).some((node) => node.id === ownRoot) ? otherRoot : focusNodeId;
+  return targetNodeId === algorithmTree.rootId ? basePath : `${basePath}?nodeId=${targetNodeId}`;
 }
 
 function buildSelectedPath(

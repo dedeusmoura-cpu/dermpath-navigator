@@ -1,13 +1,12 @@
-﻿import { algorithmTree } from "../data/algorithm";
-import { Language, translateNodeDescription, translateNodeResultTitle, translateText } from "../i18n/translations";
-import type { SearchResult } from "../types/algorithm";
-import { nodeText } from "./tree";
+﻿import { Language, translateNodeDescription, translateNodeResultTitle, translateText } from "../i18n/translations";
+import type { AlgorithmEdition, SearchResult } from "../types/algorithm";
+import { getEditionNodes, nodeText } from "./tree";
 
-export function searchNodes(query: string, language: Language): SearchResult[] {
+export function searchNodes(query: string, language: Language, edition: AlgorithmEdition = "site"): SearchResult[] {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [];
 
-  return Object.values(algorithmTree.nodes)
+  return getEditionNodes(edition)
     .map((node) => {
       const haystack = nodeText(node, language);
       if (!haystack.includes(normalized)) return null;

@@ -1885,6 +1885,13 @@ function getPatternConcept(pathIds: string[]): string[] {
     ];
   }
 
+  if (pathIds.includes("livro-espongiotica")) {
+    return [
+      "Dermatite espongiótica caracterizada por edema intercelular epidérmico, cuja intensidade varia com a fase da lesão.",
+      "A intensidade da espongiose, as células que a acompanham e sua topografia na epiderme e nos anexos organizam os diferenciais.",
+    ];
+  }
+
   if (pathIds.includes("perivascular-espongiotica")) {
     return [
       "Dermatite espongiótica caracterizada por edema intercelular epidérmico, cuja intensidade varia com a fase da lesão.",
@@ -1986,13 +1993,13 @@ export function PerivascularStudyNotePage({ nodeIdOverride }: { nodeIdOverride?:
   }
 
   const returnToNodeId = (location.state as { returnToNodeId?: string } | null)?.returnToNodeId ?? node.id;
-  const enrichmentMatchText = [node.title, ...(node.result?.possibilities ?? [])].join(" | ");
+  const enrichmentMatchText = [node.title, ...(node.result?.possibilities ?? []), ...(node.edition ? node.synonyms ?? [] : [])].join(" | ");
   const enrichment = getEnrichment(enrichmentMatchText);
   const pathIds = path.map((item) => item.id);
 
   // Os nós vésico-bolhosos têm nota fechada, escrita por nó; os demais continuam sendo montados
   // pela mesclagem das ENRICHMENT_RULES.
-  const focused = VESICOBULLOUS_NOTES[node.id];
+  const focused = VESICOBULLOUS_NOTES[node.noteNodeId ?? node.id];
   const showEosinophilicSpongiosisImage = node.id === "group-vesico-espongiose-eos-sem-vesicula";
   const noteTitle = focused?.title ?? enrichment.noteTitle ?? node.title;
   const highlight = focused?.highlight ?? enrichment.highlight;

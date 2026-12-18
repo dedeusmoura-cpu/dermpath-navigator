@@ -27,6 +27,9 @@ export interface TerminalResult {
   possibilities?: string[];
 }
 
+// "site" é o algoritmo padrão; "livro" troca ramos pelos do livro.
+export type AlgorithmEdition = "site" | "livro";
+
 export interface AlgorithmNode {
   id: string;
   title: string;
@@ -47,6 +50,12 @@ export interface AlgorithmNode {
   // e seus filhos aparecem como cartões próprios em outra coluna, mesmo que
   // todos sejam diagnósticos finais — ver isPureTerminalGroup.
   groupBridge?: boolean;
+  // Presente só nos nós exclusivos do algoritmo do livro.
+  edition?: "livro";
+  // Nó do site que este nó substitui no algoritmo do livro.
+  replacesNodeId?: string;
+  // Nó do site cuja nota "Tome nota" este diagnóstico reaproveita.
+  noteNodeId?: string;
 }
 
 export interface AlgorithmTree {

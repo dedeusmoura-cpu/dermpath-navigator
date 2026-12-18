@@ -77,7 +77,7 @@ export default function App() {
   const isStudyNotePage = location.pathname.startsWith("/tome-nota/") || location.pathname.startsWith("/dicas-que-valem-ouro");
   const isHistopathologyPage = location.pathname.startsWith("/histopatologico/");
   const usesNavyHeader = isDiagnosticPage || isStudyNotePage || isHistopathologyPage;
-  const isTreeMapPage = location.pathname === "/mapa-da-arvore" || location.pathname === "/arvore-interativa";
+  const isTreeMapPage = location.pathname === "/mapa-da-arvore" || location.pathname === "/algoritmo-livro" || location.pathname === "/arvore-interativa";
 
   useEffect(() => {
     requestAnimationFrame(() => {
@@ -192,7 +192,8 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/video-de-boas-vindas" element={<WelcomeVideoPage />} />
           <Route path="/diagnostico" element={<DiagnosticPage />} />
-          <Route path="/mapa-da-arvore" element={<FocusedTreeMapPage />} />
+          <Route path="/mapa-da-arvore" element={<FocusedTreeMapPage key="site" />} />
+          <Route path="/algoritmo-livro" element={<FocusedTreeMapPage key="livro" edition="livro" />} />
           <Route path="/dicas-que-valem-ouro" element={<LupusGoldTipsPage />} />
           <Route path="/dicas-que-valem-ouro/dermatose-urticariforme-neutrofilica" element={<NeutrophilicUrticarialDermatosisGoldTipsPage />} />
           <Route path="/tome-nota/lupus-cutaneo" element={<LupusGoldTipsPage />} />
