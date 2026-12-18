@@ -452,7 +452,7 @@ const ENRICHMENT_RULES: Array<{ match: RegExp; data: Partial<Enrichment>; exclus
     },
   },
   {
-    match: /pseudolinfoma|linfocitoma/i,
+    match: /pseudolinfoma(?!tos)|linfocitoma/i,
     exclusive: true,
     data: {
       concept: ["Reação linfoproliferativa reacional (benigna), não uma neoplasia; representa resposta exagerada a um estímulo antigênico, muitas vezes não identificado."],
